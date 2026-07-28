@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSession } from "@/hooks/use-auth";
+import { useRoles, useSession } from "@/hooks/use-auth";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -33,14 +33,16 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const { user, loading } = useSession();
+  const { canManageContent, isLoading: rolesLoading } = useRoles(user?.id);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
 
   useEffect(() => {
-    if (!loading && user) navigate({ to: "/account" });
-  }, [loading, user, navigate]);
+    if (!loading && user && !rolesLoading)
+      navigate({ to: canManageContent ? "/admin" : "/account" });
+  }, [loading, user, rolesLoading, canManageContent, navigate]);
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
@@ -49,7 +51,6 @@ function AuthPage() {
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success("Welcome back!");
-    navigate({ to: "/account" });
   }
 
   async function signUp(e: React.FormEvent) {
