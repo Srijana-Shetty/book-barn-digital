@@ -103,9 +103,10 @@ export function Navbar() {
             asChild
             className="hidden text-primary-foreground/80 hover:bg-primary-foreground/12 hover:text-gold lg:inline-flex"
           >
-            <Link to="/auth" aria-label="Admin login" title="Admin login">
+            <Link to={accountTo} aria-label={accountLabel} title={accountLabel}>
               <ShieldCheck />
             </Link>
+
           </Button>
 
           <Button
@@ -143,16 +144,17 @@ export function Navbar() {
                   </Link>
                 </li>
               ))}
-              <li className="flex gap-2 pt-3">
-                <Button variant="gold" size="sm" asChild className="flex-1">
+              <li className="flex flex-col gap-2 pt-3 sm:flex-row">
+                <Button variant="gold" size="sm" asChild className="w-full sm:flex-1">
                   <a href={telHref(contact.phones[0])}>
                     <Phone /> Call Now
                   </a>
                 </Button>
-                <Button variant="onDark" size="sm" asChild className="flex-1">
-                  <Link to="/auth">Admin Login</Link>
+                <Button variant="onDark" size="sm" asChild className="w-full sm:flex-1">
+                  <Link to={accountTo}>{accountLabel}</Link>
                 </Button>
               </li>
+
             </ul>
           </motion.div>
         ) : null}
