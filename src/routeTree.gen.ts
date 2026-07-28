@@ -11,6 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrintingRouteImport } from './routes/printing'
+import { Route as LibrarySetupRouteImport } from './routes/library-setup'
+import { Route as GalleryRouteImport } from './routes/gallery'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as BooksRouteImport } from './routes/books'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 
@@ -22,6 +26,26 @@ const ServicesRoute = ServicesRouteImport.update({
 const PrintingRoute = PrintingRouteImport.update({
   id: '/printing',
   path: '/printing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibrarySetupRoute = LibrarySetupRouteImport.update({
+  id: '/library-setup',
+  path: '/library-setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GalleryRoute = GalleryRouteImport.update({
+  id: '/gallery',
+  path: '/gallery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BooksRoute = BooksRouteImport.update({
+  id: '/books',
+  path: '/books',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -38,12 +62,20 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/books': typeof BooksRoute
+  '/contact': typeof ContactRoute
+  '/gallery': typeof GalleryRoute
+  '/library-setup': typeof LibrarySetupRoute
   '/printing': typeof PrintingRoute
   '/services': typeof ServicesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/books': typeof BooksRoute
+  '/contact': typeof ContactRoute
+  '/gallery': typeof GalleryRoute
+  '/library-setup': typeof LibrarySetupRoute
   '/printing': typeof PrintingRoute
   '/services': typeof ServicesRoute
 }
@@ -51,20 +83,53 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/books': typeof BooksRoute
+  '/contact': typeof ContactRoute
+  '/gallery': typeof GalleryRoute
+  '/library-setup': typeof LibrarySetupRoute
   '/printing': typeof PrintingRoute
   '/services': typeof ServicesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/printing' | '/services'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/books'
+    | '/contact'
+    | '/gallery'
+    | '/library-setup'
+    | '/printing'
+    | '/services'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/printing' | '/services'
-  id: '__root__' | '/' | '/about' | '/printing' | '/services'
+  to:
+    | '/'
+    | '/about'
+    | '/books'
+    | '/contact'
+    | '/gallery'
+    | '/library-setup'
+    | '/printing'
+    | '/services'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/books'
+    | '/contact'
+    | '/gallery'
+    | '/library-setup'
+    | '/printing'
+    | '/services'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  BooksRoute: typeof BooksRoute
+  ContactRoute: typeof ContactRoute
+  GalleryRoute: typeof GalleryRoute
+  LibrarySetupRoute: typeof LibrarySetupRoute
   PrintingRoute: typeof PrintingRoute
   ServicesRoute: typeof ServicesRoute
 }
@@ -83,6 +148,34 @@ declare module '@tanstack/react-router' {
       path: '/printing'
       fullPath: '/printing'
       preLoaderRoute: typeof PrintingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library-setup': {
+      id: '/library-setup'
+      path: '/library-setup'
+      fullPath: '/library-setup'
+      preLoaderRoute: typeof LibrarySetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gallery': {
+      id: '/gallery'
+      path: '/gallery'
+      fullPath: '/gallery'
+      preLoaderRoute: typeof GalleryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/books': {
+      id: '/books'
+      path: '/books'
+      fullPath: '/books'
+      preLoaderRoute: typeof BooksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -105,6 +198,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  BooksRoute: BooksRoute,
+  ContactRoute: ContactRoute,
+  GalleryRoute: GalleryRoute,
+  LibrarySetupRoute: LibrarySetupRoute,
   PrintingRoute: PrintingRoute,
   ServicesRoute: ServicesRoute,
 }
