@@ -5,6 +5,7 @@ import { Menu, Phone, Search, ShieldCheck, X } from "lucide-react";
 
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
+import { useRoles, useSession } from "@/hooks/use-auth";
 import { useCatalogueEnabled } from "@/hooks/use-catalogue";
 import { useSiteContent } from "@/hooks/use-site-content";
 import { NAV_LINKS, telHref } from "@/lib/site-config";
@@ -16,6 +17,11 @@ export function Navbar() {
   const { business, contact } = useSiteContent();
   const { enabled: catalogueEnabled } = useCatalogueEnabled();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { user } = useSession();
+  const { canManageContent } = useRoles(user?.id);
+  const accountTo = canManageContent ? "/admin" : user ? "/account" : "/auth";
+  const accountLabel = canManageContent ? "Admin dashboard" : user ? "My account" : "Admin login";
+
 
   const isHome = pathname === "/";
   const solid = scrolled || !isHome || open;
