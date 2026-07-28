@@ -58,16 +58,17 @@ export function Hero() {
             >
               {hero.subheading}
             </p>,
-            <div key="cta" className="mt-10 flex flex-wrap gap-4">
-              <Button variant="hero" size="lg" asChild>
+            <div key="cta" className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
+              <Button variant="hero" size="lg" asChild className="w-full sm:w-auto">
                 <Link to={hero.primary_href ?? "/services"}>
                   {hero.primary_label ?? "Explore Services"}
                   <ArrowRight className="transition-transform group-hover:translate-x-1" />
                 </Link>
               </Button>
-              <Button variant="onDark" size="lg" asChild>
+              <Button variant="onDark" size="lg" asChild className="w-full sm:w-auto">
                 <Link to={hero.secondary_href ?? "/contact"}>{hero.secondary_label ?? "Contact Us"}</Link>
               </Button>
+
             </div>,
           ].map((child, i) => (
             <motion.div
