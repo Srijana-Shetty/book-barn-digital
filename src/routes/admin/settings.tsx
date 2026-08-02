@@ -62,7 +62,7 @@ function AdminSettingsPage() {
         };
         const { error } = await supabase
           .from("website_settings")
-          .upsert({ key: group, value, status: "active" }, { onConflict: "key" });
+          .upsert({ key: group, value: value as never, status: "active" }, { onConflict: "key" });
         if (error) throw error;
       }
     },
