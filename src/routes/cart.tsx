@@ -1,3 +1,4 @@
+import { CatalogueGate } from "@/components/shop/CatalogueGate";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
@@ -13,7 +14,11 @@ export const Route = createFileRoute("/cart")({
       { name: "description", content: "Review the books in your cart before checkout." },
     ],
   }),
-  component: CartPage,
+  component: () => (
+    <CatalogueGate>
+      <CartPage />
+    </CatalogueGate>
+  ),
 });
 
 const SHIPPING_THRESHOLD_FREE = true; // standard delivery is free storewide, matches checkout page
@@ -24,7 +29,7 @@ function CartPage() {
   const { cart, totalItems, totalPrice, increaseQuantity, decreaseQuantity, removeFromCart, clearCart } =
     useCart();
 
-  const shipping = SHIPPING_THRESHOLD_FREE ? 0 : 0;
+  const shipping: number = SHIPPING_THRESHOLD_FREE ? 0 : 0;
   const tax = totalPrice * TAX_RATE;
   const grandTotal = totalPrice + shipping + tax;
 

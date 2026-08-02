@@ -6,6 +6,7 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
   Package,
   PenLine,
   Settings,
@@ -16,17 +17,20 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean };
+
+const NAV_ITEMS: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/admin/books", label: "Books", icon: BookOpen },
   { to: "/admin/categories", label: "Categories", icon: FolderTree },
   { to: "/admin/authors", label: "Authors", icon: PenLine },
   { to: "/admin/publishers", label: "Publishers", icon: Building2 },
   { to: "/admin/orders", label: "Orders", icon: Package },
+  { to: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/reports", label: "Reports", icon: BarChart3 },
   { to: "/admin/settings", label: "Settings", icon: Settings },
-] as const;
+];
 
 interface AdminSidebarProps {
   open: boolean;
@@ -41,7 +45,7 @@ export function AdminSidebar({ open, onClose, onLogout, userEmail }: AdminSideba
   const content = (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-border px-5 py-5">
-        <Logo tone="dark" />
+        <Logo />
         <button
           type="button"
           onClick={onClose}
@@ -59,7 +63,7 @@ export function AdminSidebar({ open, onClose, onLogout, userEmail }: AdminSideba
           return (
             <Link
               key={item.to}
-              to={item.to}
+              to={item.to as never}
               onClick={onClose}
               className={cn(
                 "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",

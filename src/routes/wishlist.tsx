@@ -1,3 +1,4 @@
+import { CatalogueGate } from "@/components/shop/CatalogueGate";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart, ShoppingCart, X } from "lucide-react";
 
@@ -7,7 +8,11 @@ import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
 
 export const Route = createFileRoute("/wishlist")({
-  component: WishlistPage,
+  component: () => (
+    <CatalogueGate>
+      <WishlistPage />
+    </CatalogueGate>
+  ),
 });
 
 function WishlistPage() {

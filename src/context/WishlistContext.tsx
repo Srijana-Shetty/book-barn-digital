@@ -11,7 +11,8 @@ export interface WishlistItem {
   id: string;
   title: string;
   price: number;
-  image?: string;
+  image?: string | null;
+  author?: string | null;
 }
 
 interface WishlistContextType {
