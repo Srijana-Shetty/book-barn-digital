@@ -93,10 +93,10 @@ export function SimpleCrud({
       if (slugFrom) payload["slug"] = slugify(String(values[slugFrom] ?? ""));
 
       if (editing) {
-        const { error } = await supabase.from(table).update(payload).eq("id", editing.id);
+        const { error } = await supabase.from(table).update(payload as never).eq("id", editing.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from(table).insert(payload as never);
+        const { error } = await supabase.from(table).insert([payload] as never);
         if (error) throw error;
       }
     },
