@@ -1,357 +1,315 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookPlus, Inbox, Library } from "lucide-react";
-import { toast } from "sonner";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { format, startOfMonth, startOfToday, subMonths } from "date-fns";
+import {
+  AlertTriangle,
+  BookOpen,
+  IndianRupee,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
-import { PageHero, SiteLayout } from "@/components/layout/SiteLayout";
-import { Button } from "@/components/ui/button";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { StatCard } from "@/components/admin/StatCard";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { formatPrice, useCategories } from "@/hooks/use-catalogue";
-import { useRoles, useSession } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { formatPrice } from "@/hooks/use-catalogue";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "Admin Dashboard | The Book Barn" },
-      { name: "description", content: "Manage The Book Barn catalogue, stock and website enquiries." },
-      { property: "og:title", content: "Admin Dashboard | The Book Barn" },
-      { property: "og:description", content: "Internal store administration for The Book Barn." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Store overview for The Book Barn admin team." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
-  component: AdminPage,
+  component: AdminDashboardPage,
 });
 
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+const ORDER_STATUS_STYLES: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-700",
+  confirmed: "bg-blue-100 text-blue-700",
+  packed: "bg-indigo-100 text-indigo-700",
+  shipped: "bg-purple-100 text-purple-700",
+  delivered: "bg-emerald-100 text-emerald-700",
+  cancelled: "bg-rose-100 text-rose-700",
+};
 
-function AdminPage() {
-  const navigate = useNavigate();
-  const { user, loading } = useSession();
-  const { canManageContent, isLoading: rolesLoading } = useRoles(user?.id);
+function statusBadge(status: string) {
+  return ORDER_STATUS_STYLES[status] ?? "bg-slate-100 text-slate-700";
+}
 
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth" });
-  }, [loading, user, navigate]);
+function useDashboardStats() {
+  return useQuery({
+    queryKey: ["admin", "dashboard-stats"],
+    queryFn: async () => {
+      const todayStart = startOfToday().toISOString();
+      const sixMonthsAgo = startOfMonth(subMonths(new Date(), 5)).toISOString();
 
-  const ready = !loading && !!user && !rolesLoading;
+      const [
+        booksCountRes,
+        outOfStockRes,
+        ordersCountRes,
+        customersCountRes,
+        paidOrdersRes,
+        todayOrdersRes,
+        recentOrdersRes,
+        chartOrdersRes,
+        latestCustomersRes,
+      ] = await Promise.all([
+        supabase.from("books").select("id", { count: "exact", head: true }),
+        supabase.from("books").select("id", { count: "exact", head: true }).lte("quantity", 0),
+        supabase.from("orders").select("id", { count: "exact", head: true }),
+        supabase.from("profiles").select("id", { count: "exact", head: true }),
+        supabase.from("orders").select("total").eq("payment_status", "paid"),
+        supabase
+          .from("orders")
+          .select("total")
+          .eq("payment_status", "paid")
+          .gte("created_at", todayStart),
+        supabase
+          .from("orders")
+          .select("id, order_number, user_id, total, status, payment_status, created_at")
+          .order("created_at", { ascending: false })
+          .limit(5),
+        supabase
+          .from("orders")
+          .select("total, created_at")
+          .eq("payment_status", "paid")
+          .gte("created_at", sixMonthsAgo),
+        supabase
+          .from("profiles")
+          .select("id, full_name, email, created_at")
+          .order("created_at", { ascending: false })
+          .limit(5),
+      ]);
+
+      const errors = [
+        booksCountRes.error,
+        outOfStockRes.error,
+        ordersCountRes.error,
+        customersCountRes.error,
+        paidOrdersRes.error,
+        todayOrdersRes.error,
+        recentOrdersRes.error,
+        chartOrdersRes.error,
+        latestCustomersRes.error,
+      ].filter(Boolean);
+      if (errors.length) throw errors[0];
+
+      const totalRevenue = (paidOrdersRes.data ?? []).reduce((sum, o) => sum + Number(o.total), 0);
+      const todayRevenue = (todayOrdersRes.data ?? []).reduce((sum, o) => sum + Number(o.total), 0);
+
+      // Look up customer names for the recent-orders list.
+      const recentOrders = recentOrdersRes.data ?? [];
+      const userIds = [...new Set(recentOrders.map((o) => o.user_id).filter(Boolean))] as string[];
+      const { data: orderProfiles } = userIds.length
+        ? await supabase.from("profiles").select("id, full_name, email").in("id", userIds)
+        : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
+      const profileMap = new Map((orderProfiles ?? []).map((p) => [p.id, p]));
+
+      // Build a 6-month revenue series, filling in months with no orders as 0.
+      const monthBuckets = new Map<string, number>();
+      for (let i = 5; i >= 0; i--) {
+        const key = format(startOfMonth(subMonths(new Date(), i)), "MMM yyyy");
+        monthBuckets.set(key, 0);
+      }
+      (chartOrdersRes.data ?? []).forEach((o) => {
+        const key = format(startOfMonth(new Date(o.created_at)), "MMM yyyy");
+        if (monthBuckets.has(key)) {
+          monthBuckets.set(key, (monthBuckets.get(key) ?? 0) + Number(o.total));
+        }
+      });
+      const revenueSeries = Array.from(monthBuckets.entries()).map(([month, revenue]) => ({
+        month: month.split(" ")[0],
+        revenue,
+      }));
+
+      return {
+        totalRevenue,
+        todayRevenue,
+        booksCount: booksCountRes.count ?? 0,
+        outOfStockCount: outOfStockRes.count ?? 0,
+        ordersCount: ordersCountRes.count ?? 0,
+        customersCount: customersCountRes.count ?? 0,
+        recentOrders: recentOrders.map((o) => ({
+          ...o,
+          customerName: o.user_id ? profileMap.get(o.user_id)?.full_name || profileMap.get(o.user_id)?.email || "Customer" : "Guest",
+        })),
+        latestCustomers: latestCustomersRes.data ?? [],
+        revenueSeries,
+      };
+    },
+  });
+}
+
+function AdminDashboardPage() {
+  const { data, isLoading } = useDashboardStats();
 
   return (
-    <SiteLayout>
-      <PageHero
-        eyebrow="Admin"
-        title="Store dashboard"
-        description="Publish books to switch on the storefront, and keep an eye on website enquiries."
-      />
-      <section className="section-padding bg-background">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          {!ready ? (
-            <Skeleton className="h-72 rounded-3xl" />
-          ) : !canManageContent ? (
-            <EmptyState
-              title="You don't have access to this area"
-              description="Ask the store owner to grant your account an admin or inventory manager role."
-            />
+    <AdminShell title="Dashboard" description="Store performance at a glance">
+      {/* Stat cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Total Revenue"
+          value={data ? formatPrice(data.totalRevenue) : "—"}
+          icon={IndianRupee}
+          tone="primary"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Today's Revenue"
+          value={data ? formatPrice(data.todayRevenue) : "—"}
+          icon={IndianRupee}
+          tone="primary"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Orders"
+          value={data ? String(data.ordersCount) : "—"}
+          icon={ShoppingBag}
+          tone="slate"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Customers"
+          value={data ? String(data.customersCount) : "—"}
+          icon={Users}
+          tone="slate"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Books"
+          value={data ? String(data.booksCount) : "—"}
+          icon={BookOpen}
+          tone="slate"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Out of Stock"
+          value={data ? String(data.outOfStockCount) : "—"}
+          icon={AlertTriangle}
+          tone={data && data.outOfStockCount > 0 ? "rose" : "slate"}
+          loading={isLoading}
+        />
+      </div>
+
+      {/* Revenue chart */}
+      <div className="mt-6 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="font-display text-base font-semibold text-foreground">Monthly revenue</h2>
+        <p className="text-xs text-muted-foreground">Paid orders over the last 6 months</p>
+        <div className="mt-4 h-64">
+          {isLoading ? (
+            <div className="h-full w-full animate-pulse rounded-xl bg-slate-100" />
           ) : (
-            <Tabs defaultValue="add">
-              <TabsList className="grid w-full max-w-lg grid-cols-3">
-                <TabsTrigger value="add">Add book</TabsTrigger>
-                <TabsTrigger value="catalogue">Catalogue</TabsTrigger>
-                <TabsTrigger value="enquiries">Enquiries</TabsTrigger>
-              </TabsList>
-              <TabsContent value="add" className="pt-8">
-                <AddBookForm />
-              </TabsContent>
-              <TabsContent value="catalogue" className="pt-8">
-                <CatalogueTable />
-              </TabsContent>
-              <TabsContent value="enquiries" className="pt-8">
-                <Enquiries />
-              </TabsContent>
-            </Tabs>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data?.revenueSeries}>
+                <defs>
+                  <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="hsl(160 60% 30%)" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="hsl(160 60% 30%)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={12}
+                  tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
+                  width={48}
+                />
+                <Tooltip formatter={(value: number) => formatPrice(value)} />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="hsl(160 60% 30%)"
+                  strokeWidth={2}
+                  fill="url(#revenueFill)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           )}
         </div>
-      </section>
-    </SiteLayout>
-  );
-}
-
-function AddBookForm() {
-  const qc = useQueryClient();
-  const { data: categories } = useCategories();
-  const [form, setForm] = useState({
-    title: "",
-    subtitle: "",
-    description: "",
-    isbn: "",
-    price: "",
-    discount_price: "",
-    quantity: "0",
-    cover_url: "",
-    category_id: "",
-  });
-  const [flags, setFlags] = useState({ featured: false, bestseller: false, newArrival: true });
-
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }));
-
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const price = Number(form.price);
-      if (!form.title.trim()) throw new Error("Title is required");
-      if (!Number.isFinite(price) || price < 0) throw new Error("Enter a valid price");
-
-      const { error } = await supabase.from("books").insert({
-        title: form.title.trim().slice(0, 200),
-        slug: `${slugify(form.title).slice(0, 80)}-${Date.now().toString(36)}`,
-        subtitle: form.subtitle.trim() || null,
-        description: form.description.trim() || null,
-        isbn: form.isbn.trim() || null,
-        price,
-        discount_price: form.discount_price ? Number(form.discount_price) : null,
-        quantity: Number(form.quantity) || 0,
-        cover_url: form.cover_url.trim() || null,
-        category_id: form.category_id || null,
-        is_featured: flags.featured,
-        is_bestseller: flags.bestseller,
-        is_new_arrival: flags.newArrival,
-        status: "published",
-        visibility: true,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Book published — it is now live on the website.");
-      setForm({
-        title: "",
-        subtitle: "",
-        description: "",
-        isbn: "",
-        price: "",
-        discount_price: "",
-        quantity: "0",
-        cover_url: "",
-        category_id: "",
-      });
-      qc.invalidateQueries({ queryKey: ["books"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  return (
-    <form
-      className="rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-soft)]"
-      onSubmit={(e) => {
-        e.preventDefault();
-        mutation.mutate();
-      }}
-    >
-      <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent text-primary">
-          <BookPlus className="h-5 w-5" />
-        </span>
-        <h2 className="font-display text-xl font-semibold">Add a book to the catalogue</h2>
       </div>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2">
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="b-title">Title *</Label>
-          <Input id="b-title" required maxLength={200} value={form.title} onChange={set("title")} />
-        </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="b-sub">Subtitle</Label>
-          <Input id="b-sub" maxLength={200} value={form.subtitle} onChange={set("subtitle")} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="b-price">Price (₹) *</Label>
-          <Input id="b-price" required type="number" min="0" step="1" value={form.price} onChange={set("price")} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="b-disc">Offer price (₹)</Label>
-          <Input
-            id="b-disc"
-            type="number"
-            min="0"
-            step="1"
-            value={form.discount_price}
-            onChange={set("discount_price")}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="b-qty">Stock quantity</Label>
-          <Input id="b-qty" type="number" min="0" value={form.quantity} onChange={set("quantity")} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="b-isbn">ISBN</Label>
-          <Input id="b-isbn" maxLength={20} value={form.isbn} onChange={set("isbn")} />
-        </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="b-cat">Category</Label>
-          <select
-            id="b-cat"
-            value={form.category_id}
-            onChange={(e) => setForm((f) => ({ ...f, category_id: e.target.value }))}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">Uncategorised</option>
-            {(categories ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="b-cover">Cover image URL</Label>
-          <Input id="b-cover" value={form.cover_url} onChange={set("cover_url")} placeholder="https://…" />
-        </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="b-desc">Description</Label>
-          <Textarea id="b-desc" rows={4} maxLength={2000} value={form.description} onChange={set("description")} />
-        </div>
-      </div>
-
-      <div className="mt-6 flex flex-wrap gap-6">
-        {(
-          [
-            ["featured", "Featured"],
-            ["bestseller", "Best seller"],
-            ["newArrival", "New arrival"],
-          ] as const
-        ).map(([key, label]) => (
-          <label key={key} className="flex items-center gap-3 text-sm">
-            <Switch
-              checked={flags[key]}
-              onCheckedChange={(v) => setFlags((f) => ({ ...f, [key]: v }))}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-
-      <Button type="submit" className="mt-8" disabled={mutation.isPending}>
-        {mutation.isPending ? "Publishing…" : "Publish book"}
-      </Button>
-    </form>
-  );
-}
-
-function CatalogueTable() {
-  const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin", "books"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("books")
-        .select("id, title, price, quantity, visibility, status")
-        .order("created_at", { ascending: false })
-        .limit(200);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  const toggle = useMutation({
-    mutationFn: async ({ id, visibility }: { id: string; visibility: boolean }) => {
-      const { error } = await supabase.from("books").update({ visibility }).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "books"] });
-      qc.invalidateQueries({ queryKey: ["books"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  if (isLoading) return <Skeleton className="h-64 rounded-3xl" />;
-  if (!data?.length)
-    return (
-      <EmptyState
-        icon={Library}
-        title="No books yet"
-        description="Publish your first book from the Add book tab — the storefront switches on automatically."
-      />
-    );
-
-  return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-soft)]">
-      <ul className="divide-y divide-border">
-        {data.map((b) => (
-          <li
-            key={b.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-4 sm:flex sm:justify-between"
-          >
-            <div className="min-w-0">
-              <p className="truncate font-medium">{b.title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {formatPrice(Number(b.price))} · {b.quantity} in stock · {b.status}
-              </p>
-            </div>
-            <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-              Visible
-              <Switch
-                checked={b.visibility}
-                onCheckedChange={(v) => toggle.mutate({ id: b.id, visibility: v })}
-              />
-            </label>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Enquiries() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin", "contact_messages"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("contact_messages")
-        .select("id, name, email, phone, subject, message, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  if (isLoading) return <Skeleton className="h-64 rounded-3xl" />;
-  if (!data?.length)
-    return <EmptyState icon={Inbox} title="No enquiries yet" description="Messages from the website contact form will appear here." />;
-
-  return (
-    <ul className="space-y-4">
-      {data.map((m) => (
-        <li key={m.id} className="rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
-            <div className="min-w-0">
-              <p className="truncate font-medium">{m.subject || "Website enquiry"}</p>
-              <p className="mt-1 truncate text-xs text-muted-foreground">
-                {m.name} · {m.email}
-                {m.phone ? ` · ${m.phone}` : ""}
-              </p>
-            </div>
-            <time className="shrink-0 text-xs text-muted-foreground">
-              {new Date(m.created_at as string).toLocaleDateString("en-IN")}
-            </time>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        {/* Recent orders */}
+        <div className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="font-display text-base font-semibold text-foreground">Recent orders</h2>
+          <div className="mt-4 space-y-3">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+              ))
+            ) : !data?.recentOrders.length ? (
+              <EmptyState title="No orders yet" description="Orders will show up here as customers check out." />
+            ) : (
+              data.recentOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      #{order.order_number}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{order.customerName}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-semibold text-foreground">{formatPrice(Number(order.total))}</p>
+                    <span
+                      className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${statusBadge(order.status)}`}
+                    >
+                      {order.status}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{m.message}</p>
-        </li>
-      ))}
-    </ul>
+        </div>
+
+        {/* Latest customers */}
+        <div className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="font-display text-base font-semibold text-foreground">Latest customers</h2>
+          <div className="mt-4 space-y-3">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+              ))
+            ) : !data?.latestCustomers.length ? (
+              <EmptyState title="No customers yet" description="New sign-ups will appear here." />
+            ) : (
+              data.latestCustomers.map((customer) => (
+                <div
+                  key={customer.id}
+                  className="flex items-center gap-3 rounded-xl border border-border p-3"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                    {(customer.full_name || customer.email || "?").charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {customer.full_name || "Unnamed customer"}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </AdminShell>
   );
 }

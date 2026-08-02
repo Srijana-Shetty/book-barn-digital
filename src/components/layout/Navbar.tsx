@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, Phone, Search, ShieldCheck, X } from "lucide-react";
+import {
+  Menu,
+  Phone,
+  Search,
+  ShieldCheck,
+  X,
+  Heart,
+  ShoppingCart,
+} from "lucide-react";
+import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
@@ -21,10 +31,8 @@ export function Navbar() {
   const { canManageContent } = useRoles(user?.id);
   const accountTo = canManageContent ? "/admin" : user ? "/account" : "/auth";
   const accountLabel = canManageContent ? "Admin dashboard" : user ? "My account" : "Admin login";
-
-
-  const isHome = pathname === "/";
-  const solid = scrolled || !isHome || open;
+  const { totalItems } = useCart();
+  const { wishlist } = useWishlist();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -45,80 +53,111 @@ export function Navbar() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-500",
-        solid ? "glass-nav-emerald shadow-[var(--shadow-soft)]" : "bg-transparent",
+        "fixed inset-x-0 top-0 z-50 bg-emerald-800 transition-shadow duration-500",
+        scrolled ? "shadow-[var(--shadow-soft)]" : "shadow-none",
       )}
     >
       <nav
         aria-label="Primary"
-        className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8"
+        className="mx-auto grid max-w-7xl grid-cols-3 items-center px-3 py-3 sm:px-6 sm:py-4"
       >
-        <Link to="/" className="group min-w-0" aria-label={`${business.name} home`}>
-          <Logo logoUrl={business.logo_url} name={business.name} company={business.company} tone="light" />
-        </Link>
-
-        <div className="flex items-center gap-1">
-          <ul className="mr-2 hidden items-center gap-7 lg:flex">
-            {links.map((link) => (
-              <li key={link.to}>
-                <Link
-                  to={link.to}
-                  data-active={pathname === link.to}
-                  className="nav-underline font-button text-[0.82rem] font-medium tracking-wide text-primary-foreground/85 transition-colors hover:text-primary-foreground data-[active=true]:text-gold"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-
+        {/* Left: hamburger menu toggle */}
+        <div className="flex justify-start">
           <Button
             variant="ghost"
             size="icon"
-            disabled={!catalogueEnabled}
-            aria-label={catalogueEnabled ? "Search books" : "Search will be available once books are added"}
-            title={catalogueEnabled ? "Search books" : "Search available once books are added"}
-            asChild={catalogueEnabled}
-            className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold sm:inline-flex"
+            className="text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen((v) => !v)}
           >
-            {catalogueEnabled ? (
-              <Link to="/books">
-                <Search />
-              </Link>
-            ) : (
-              <Search />
-            )}
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>
+        </div>
 
-          <Button variant="gold" size="sm" asChild className="hidden md:inline-flex">
-            <a href={telHref(contact.phones[0])}>
-              <Phone />
-              Call Now
-            </a>
-          </Button>
+        {/* Centre: logo */}
+        <div className="flex justify-center overflow-hidden">
+          <Link to="/" aria-label={`${business.name} home`} className="scale-90 sm:scale-100">
+            <Logo
+              logoUrl={business.logo_url}
+              name={business.name}
+              company={business.company}
+              tone="light"
+            />
+          </Link>
+        </div>
 
+        {/* Right: icon actions */}
+        <div className="flex items-center justify-end gap-0.5 sm:gap-2">
+          {/* Wishlist — always visible, core shopping action */}
           <Button
             variant="ghost"
             size="icon"
             asChild
-            className="hidden text-primary-foreground/80 hover:bg-primary-foreground/12 hover:text-gold lg:inline-flex"
+            className="relative text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
           >
-            <Link to={accountTo} aria-label={accountLabel} title={accountLabel}>
-              <ShieldCheck />
+            <Link to="/wishlist" aria-label="Wishlist">
+              <Heart className="h-5 w-5" />
+              {wishlist.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                  {wishlist.length}
+                </span>
+              )}
             </Link>
-
           </Button>
 
+          {/* Cart — always visible, core shopping action */}
           <Button
             variant="ghost"
             size="icon"
-            className="text-primary-foreground hover:bg-primary-foreground/12 lg:hidden"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            aria-label={open ? "Close menu" : "Open menu"}
+            asChild
+            className="relative text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
           >
-            {open ? <X /> : <Menu />}
+            <Link to="/cart" aria-label="Cart">
+              <ShoppingCart className="h-5 w-5" />
+              {totalItems > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
+                  {totalItems}
+                </span>
+              )}
+            </Link>
+          </Button>
+
+          {/* Search — hidden on phones, reachable via mobile menu instead */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold sm:inline-flex"
+            asChild
+          >
+            <Link to="/books" aria-label="Search books">
+              <Search className="h-5 w-5" />
+            </Link>
+          </Button>
+
+          {/* Call — hidden below md, reachable via mobile menu instead */}
+          <Button
+            variant="ghost"
+            size="icon"
+            asChild
+            className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold md:inline-flex"
+          >
+            <a href={telHref(contact.phones[0])} aria-label="Call us">
+              <Phone className="h-5 w-5" />
+            </a>
+          </Button>
+
+          {/* Admin / Account — hidden below md, reachable via mobile menu instead */}
+          <Button
+            variant="ghost"
+            size="icon"
+            asChild
+            className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold md:inline-flex"
+          >
+            <Link to={accountTo} aria-label={accountLabel}>
+              <ShieldCheck className="h-5 w-5" />
+            </Link>
           </Button>
         </div>
       </nav>
@@ -131,7 +170,7 @@ export function Navbar() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-primary-foreground/12 lg:hidden"
+            className="overflow-hidden border-t border-primary-foreground/12 bg-emerald-800 md:hidden"
           >
             <ul className="space-y-1 px-4 pt-3 pb-5 sm:px-6">
               {links.map((link) => (
@@ -144,6 +183,15 @@ export function Navbar() {
                   </Link>
                 </li>
               ))}
+              <li className="sm:hidden">
+                <Link
+                  to="/books"
+                  className="font-button flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-primary-foreground/90 transition-colors hover:bg-primary-foreground/10 hover:text-gold"
+                >
+                  <Search className="h-4 w-4" />
+                  Search books
+                </Link>
+              </li>
               <li className="flex flex-col gap-2 pt-3 sm:flex-row">
                 <Button variant="gold" size="sm" asChild className="w-full sm:flex-1">
                   <a href={telHref(contact.phones[0])}>
@@ -154,7 +202,6 @@ export function Navbar() {
                   <Link to={accountTo}>{accountLabel}</Link>
                 </Button>
               </li>
-
             </ul>
           </motion.div>
         ) : null}

@@ -8,6 +8,8 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { CartProvider } from "@/context/CartContext";
+import { WishlistProvider } from "@/context/WishlistContext";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,11 +138,21 @@ function RootComponent() {
   }, [router, queryClient]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+   <QueryClientProvider client={queryClient}>
+  <CartProvider>
+    <WishlistProvider>
+
       <Outlet />
-      <Toaster position="top-center" richColors closeButton />
-    </QueryClientProvider>
+
+      <Toaster
+        position="top-center"
+        richColors
+        closeButton
+      />
+
+    </WishlistProvider>
+  </CartProvider>
+</QueryClientProvider>
   );
 }
 

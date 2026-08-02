@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { Logo } from "@/components/brand/Logo";
@@ -38,6 +38,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && user && !rolesLoading)
@@ -47,10 +48,32 @@ function AuthPage() {
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setUnconfirmedEmail(null);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      // Supabase returns this message when the account exists but the email
+      // link hasn't been clicked yet — offer a one-tap resend instead of a dead end.
+      if (error.message.toLowerCase().includes("email not confirmed")) {
+        setUnconfirmedEmail(email);
+        return toast.error("Please confirm your email before signing in.");
+      }
+      return toast.error(error.message);
+    }
     toast.success("Welcome back!");
+  }
+
+  async function resendVerification() {
+    if (!unconfirmedEmail) return;
+    setBusy(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: unconfirmedEmail,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Verification email sent. Check your inbox.");
   }
 
   async function signUp(e: React.FormEvent) {
@@ -120,7 +143,15 @@ function AuthPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="si-pass">Password</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="si-pass">Password</Label>
+                      <Link
+                        to="/forgot-password"
+                        className="text-xs font-medium text-primary hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
                     <Input
                       id="si-pass"
                       type="password"
@@ -130,6 +161,21 @@ function AuthPage() {
                       autoComplete="current-password"
                     />
                   </div>
+
+                  {unconfirmedEmail && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                      <p>Your email isn't verified yet.</p>
+                      <button
+                        type="button"
+                        onClick={resendVerification}
+                        disabled={busy}
+                        className="mt-1 font-medium underline underline-offset-2 disabled:opacity-60"
+                      >
+                        Resend verification email
+                      </button>
+                    </div>
+                  )}
+
                   <Button type="submit" className="w-full" disabled={busy}>
                     {busy ? "Signing in…" : "Sign in"}
                   </Button>
