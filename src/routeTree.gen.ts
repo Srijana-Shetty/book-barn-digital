@@ -28,6 +28,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminPublishersRouteImport } from './routes/admin/publishers'
+import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminBooksRouteImport } from './routes/admin/books'
 import { Route as AdminAuthorsRouteImport } from './routes/admin/authors'
@@ -127,6 +128,11 @@ const AdminPublishersRoute = AdminPublishersRouteImport.update({
   path: '/admin/publishers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/admin/orders',
+  path: '/admin/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/admin/categories',
   path: '/admin/categories',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -188,6 +195,7 @@ export interface FileRoutesByTo {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -213,6 +221,7 @@ export interface FileRoutesById {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/books'
     | '/admin/categories'
+    | '/admin/orders'
     | '/admin/publishers'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -263,6 +273,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/books'
     | '/admin/categories'
+    | '/admin/orders'
     | '/admin/publishers'
     | '/admin'
   id:
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/books'
     | '/admin/categories'
+    | '/admin/orders'
     | '/admin/publishers'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   AdminAuthorsRoute: typeof AdminAuthorsRoute
   AdminBooksRoute: typeof AdminBooksRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminOrdersRoute: typeof AdminOrdersRoute
   AdminPublishersRoute: typeof AdminPublishersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -451,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPublishersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/admin/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/categories': {
       id: '/admin/categories'
       path: '/admin/categories'
@@ -496,6 +516,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAuthorsRoute: AdminAuthorsRoute,
   AdminBooksRoute: AdminBooksRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminOrdersRoute: AdminOrdersRoute,
   AdminPublishersRoute: AdminPublishersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
