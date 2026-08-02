@@ -1,3 +1,4 @@
+import { CatalogueGate } from "@/components/shop/CatalogueGate";
 import { createFileRoute } from "@tanstack/react-router";
 import { CreditCard, MapPin, Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,11 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 import { useCart } from "@/context/CartContext";
 
 export const Route = createFileRoute("/checkout")({
-  component: CheckoutPage,
+  component: () => (
+    <CatalogueGate>
+      <CheckoutPage />
+    </CatalogueGate>
+  ),
 });
 
 const PAYMENT_METHODS = [
