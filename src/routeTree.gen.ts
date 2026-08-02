@@ -29,6 +29,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminPublishersRouteImport } from './routes/admin/publishers'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
+import { Route as AdminBooksRouteImport } from './routes/admin/books'
 import { Route as AdminAuthorsRouteImport } from './routes/admin/authors'
 
 const WishlistRoute = WishlistRouteImport.update({
@@ -131,6 +132,11 @@ const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   path: '/admin/categories',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminBooksRoute = AdminBooksRouteImport.update({
+  id: '/admin/books',
+  path: '/admin/books',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAuthorsRoute = AdminAuthorsRouteImport.update({
   id: '/admin/authors',
   path: '/admin/authors',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wishlist': typeof WishlistRoute
   '/admin/authors': typeof AdminAuthorsRoute
+  '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin/': typeof AdminIndexRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wishlist': typeof WishlistRoute
   '/admin/authors': typeof AdminAuthorsRoute
+  '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin': typeof AdminIndexRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wishlist': typeof WishlistRoute
   '/admin/authors': typeof AdminAuthorsRoute
+  '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin/': typeof AdminIndexRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/wishlist'
     | '/admin/authors'
+    | '/admin/books'
     | '/admin/categories'
     | '/admin/publishers'
     | '/admin/'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/wishlist'
     | '/admin/authors'
+    | '/admin/books'
     | '/admin/categories'
     | '/admin/publishers'
     | '/admin'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/wishlist'
     | '/admin/authors'
+    | '/admin/books'
     | '/admin/categories'
     | '/admin/publishers'
     | '/admin/'
@@ -298,6 +310,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WishlistRoute: typeof WishlistRoute
   AdminAuthorsRoute: typeof AdminAuthorsRoute
+  AdminBooksRoute: typeof AdminBooksRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminPublishersRoute: typeof AdminPublishersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -445,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCategoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/books': {
+      id: '/admin/books'
+      path: '/admin/books'
+      fullPath: '/admin/books'
+      preLoaderRoute: typeof AdminBooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/authors': {
       id: '/admin/authors'
       path: '/admin/authors'
@@ -474,6 +494,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WishlistRoute: WishlistRoute,
   AdminAuthorsRoute: AdminAuthorsRoute,
+  AdminBooksRoute: AdminBooksRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminPublishersRoute: AdminPublishersRoute,
   AdminIndexRoute: AdminIndexRoute,
