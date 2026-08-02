@@ -24,7 +24,7 @@ function CartPage() {
   const { cart, totalItems, totalPrice, increaseQuantity, decreaseQuantity, removeFromCart, clearCart } =
     useCart();
 
-  const shipping = SHIPPING_THRESHOLD_FREE ? 0 : 0;
+  const shipping: number = SHIPPING_THRESHOLD_FREE ? 0 : 0;
   const tax = totalPrice * TAX_RATE;
   const grandTotal = totalPrice + shipping + tax;
 
