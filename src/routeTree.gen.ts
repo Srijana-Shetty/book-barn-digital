@@ -29,6 +29,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminPublishersRouteImport } from './routes/admin/publishers'
 import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
+import { Route as AdminEnquiriesRouteImport } from './routes/admin/enquiries'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminBooksRouteImport } from './routes/admin/books'
 import { Route as AdminAuthorsRouteImport } from './routes/admin/authors'
@@ -133,6 +134,11 @@ const AdminOrdersRoute = AdminOrdersRouteImport.update({
   path: '/admin/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminEnquiriesRoute = AdminEnquiriesRouteImport.update({
+  id: '/admin/enquiries',
+  path: '/admin/enquiries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/admin/categories',
   path: '/admin/categories',
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/enquiries': typeof AdminEnquiriesRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin/': typeof AdminIndexRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/enquiries': typeof AdminEnquiriesRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin': typeof AdminIndexRoute
@@ -221,6 +229,7 @@ export interface FileRoutesById {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/books': typeof AdminBooksRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/enquiries': typeof AdminEnquiriesRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/publishers': typeof AdminPublishersRoute
   '/admin/': typeof AdminIndexRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/books'
     | '/admin/categories'
+    | '/admin/enquiries'
     | '/admin/orders'
     | '/admin/publishers'
     | '/admin/'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/books'
     | '/admin/categories'
+    | '/admin/enquiries'
     | '/admin/orders'
     | '/admin/publishers'
     | '/admin'
@@ -298,6 +309,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/books'
     | '/admin/categories'
+    | '/admin/enquiries'
     | '/admin/orders'
     | '/admin/publishers'
     | '/admin/'
@@ -324,6 +336,7 @@ export interface RootRouteChildren {
   AdminAuthorsRoute: typeof AdminAuthorsRoute
   AdminBooksRoute: typeof AdminBooksRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminEnquiriesRoute: typeof AdminEnquiriesRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminPublishersRoute: typeof AdminPublishersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -471,6 +484,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/enquiries': {
+      id: '/admin/enquiries'
+      path: '/admin/enquiries'
+      fullPath: '/admin/enquiries'
+      preLoaderRoute: typeof AdminEnquiriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/categories': {
       id: '/admin/categories'
       path: '/admin/categories'
@@ -516,6 +536,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAuthorsRoute: AdminAuthorsRoute,
   AdminBooksRoute: AdminBooksRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminEnquiriesRoute: AdminEnquiriesRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminPublishersRoute: AdminPublishersRoute,
   AdminIndexRoute: AdminIndexRoute,
