@@ -90,51 +90,57 @@ export function Navbar() {
 
         {/* Right: icon actions */}
         <div className="flex items-center justify-end gap-0.5 sm:gap-2">
-          {/* Wishlist — always visible, core shopping action */}
-          <Button
-            variant="ghost"
-            size="icon"
-            asChild
-            className="relative text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
-          >
-            <Link to="/wishlist" aria-label="Wishlist">
-              <Heart className="h-5 w-5" />
-              {wishlist.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                  {wishlist.length}
-                </span>
-              )}
-            </Link>
-          </Button>
+          {/* Wishlist — only shown once the catalogue has published books */}
+          {catalogueEnabled && (
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="relative text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
+            >
+              <Link to="/wishlist" aria-label="Wishlist">
+                <Heart className="h-5 w-5" />
+                {wishlist.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                    {wishlist.length}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          )}
 
-          {/* Cart — always visible, core shopping action */}
-          <Button
-            variant="ghost"
-            size="icon"
-            asChild
-            className="relative text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
-          >
-            <Link to="/cart" aria-label="Cart">
-              <ShoppingCart className="h-5 w-5" />
-              {totalItems > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
-                  {totalItems}
-                </span>
-              )}
-            </Link>
-          </Button>
+          {/* Cart — only shown once the catalogue has published books */}
+          {catalogueEnabled && (
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="relative text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold"
+            >
+              <Link to="/cart" aria-label="Cart">
+                <ShoppingCart className="h-5 w-5" />
+                {totalItems > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          )}
 
-          {/* Search — hidden on phones, reachable via mobile menu instead */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold sm:inline-flex"
-            asChild
-          >
-            <Link to="/books" aria-label="Search books">
-              <Search className="h-5 w-5" />
-            </Link>
-          </Button>
+          {/* Search — hidden on phones and when catalogue is empty */}
+          {catalogueEnabled && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold sm:inline-flex"
+              asChild
+            >
+              <Link to="/books" aria-label="Search books">
+                <Search className="h-5 w-5" />
+              </Link>
+            </Button>
+          )}
 
           {/* Call — hidden below md, reachable via mobile menu instead */}
           <Button
@@ -183,15 +189,17 @@ export function Navbar() {
                   </Link>
                 </li>
               ))}
-              <li className="sm:hidden">
-                <Link
-                  to="/books"
-                  className="font-button flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-primary-foreground/90 transition-colors hover:bg-primary-foreground/10 hover:text-gold"
-                >
-                  <Search className="h-4 w-4" />
-                  Search books
-                </Link>
-              </li>
+              {catalogueEnabled && (
+                <li className="sm:hidden">
+                  <Link
+                    to="/books"
+                    className="font-button flex items-center gap-2 rounded-xl px-3 py-3 text-sm text-primary-foreground/90 transition-colors hover:bg-primary-foreground/10 hover:text-gold"
+                  >
+                    <Search className="h-4 w-4" />
+                    Search books
+                  </Link>
+                </li>
+              )}
               <li className="flex flex-col gap-2 pt-3 sm:flex-row">
                 <Button variant="gold" size="sm" asChild className="w-full sm:flex-1">
                   <a href={telHref(contact.phones[0])}>

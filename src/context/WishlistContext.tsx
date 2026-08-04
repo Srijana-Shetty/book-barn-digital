@@ -1,120 +1,158 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  ReactNode,
-} from "react";
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
+import { useSession } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+
+// ── Public shape kept identical to the old localStorage-based WishlistContext ──
 export interface WishlistItem {
-  id: string;
+  id: string; // book id
   title: string;
   price: number;
-  image?: string | null;
-  author?: string | null;
+  image?: string;
 }
 
-interface WishlistContextType {
-  wishlist: WishlistItem[];
-
-  addToWishlist: (book: WishlistItem) => void;
-
-  removeFromWishlist: (id: string) => void;
-
-  isInWishlist: (id: string) => boolean;
-
-  clearWishlist: () => void;
-
-  totalWishlistItems: number;
+interface WishlistRow {
+  id: string;
+  book_id: string;
+  books: {
+    id: string;
+    title: string;
+    price: number;
+    discount_price: number | null;
+    cover_url: string | null;
+  } | null;
 }
 
-const WishlistContext = createContext<WishlistContextType | undefined>(
-  undefined
-);
+function wishlistQueryKey(userId?: string) {
+  return ["wishlist", userId] as const;
+}
 
-export function WishlistProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [wishlist, setWishlist] = useState<WishlistItem[]>(() => {
-    if (typeof window === "undefined") return [];
+async function fetchWishlist(userId: string): Promise<WishlistItem[]> {
+  const { data, error } = await supabase
+    .from("wishlist_items")
+    .select("id, book_id, books ( id, title, price, discount_price, cover_url )")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
 
-    const stored = localStorage.getItem("bookbarn-wishlist");
-
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return [];
-      }
-    }
-
-    return [];
-  });
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(
-        "bookbarn-wishlist",
-        JSON.stringify(wishlist)
-      );
-    }
-  }, [wishlist]);
-
-  const addToWishlist = (book: WishlistItem) => {
-    setWishlist((prev) => {
-      const exists = prev.some((item) => item.id === book.id);
-
-      if (exists) return prev;
-
-      return [...prev, book];
-    });
-  };
-
-  const removeFromWishlist = (id: string) => {
-    setWishlist((prev) =>
-      prev.filter((item) => item.id !== id)
-    );
-  };
-
-  const isInWishlist = (id: string) => {
-    return wishlist.some((item) => item.id === id);
-  };
-
-  const clearWishlist = () => {
-    setWishlist([]);
-  };
-
-  const totalWishlistItems = useMemo(() => {
-    return wishlist.length;
-  }, [wishlist]);
-
-  return (
-    <WishlistContext.Provider
-      value={{
-        wishlist,
-        addToWishlist,
-        removeFromWishlist,
-        isInWishlist,
-        clearWishlist,
-        totalWishlistItems,
-      }}
-    >
-      {children}
-    </WishlistContext.Provider>
-  );
+  return ((data ?? []) as unknown as WishlistRow[])
+    .filter((row) => row.books)
+    .map((row) => ({
+      id: row.books!.id,
+      title: row.books!.title,
+      price: row.books!.discount_price ?? row.books!.price,
+      image: row.books!.cover_url ?? undefined,
+    }));
 }
 
 export function useWishlist() {
-  const context = useContext(WishlistContext);
+  const { user } = useSession();
+  const queryClient = useQueryClient();
+  const queryKey = wishlistQueryKey(user?.id);
 
-  if (!context) {
-    throw new Error(
-      "useWishlist must be used inside WishlistProvider"
-    );
+  const { data } = useQuery({
+    queryKey,
+    queryFn: () => fetchWishlist(user!.id),
+    enabled: !!user,
+  });
+
+  const wishlist = data ?? [];
+
+  function requireAuth(): boolean {
+    if (!user) {
+      toast.error("Please sign in to use your wishlist.");
+      return false;
+    }
+    return true;
   }
 
-  return context;
+  const addToWishlist = useMutation({
+    mutationFn: async (book: WishlistItem) => {
+      if (!user) throw new Error("not signed in");
+      const { error } = await supabase
+        .from("wishlist_items")
+        .insert({ user_id: user.id, book_id: book.id });
+      if (error) throw error;
+    },
+    onMutate: async (book) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<WishlistItem[]>(queryKey) ?? [];
+      if (!previous.some((i) => i.id === book.id)) {
+        queryClient.setQueryData(queryKey, [book, ...previous]);
+      }
+      return { previous };
+    },
+    onError: (_err, _book, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast.error("Could not add to wishlist. Please try again.");
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  const removeFromWishlist = useMutation({
+    mutationFn: async (id: string) => {
+      if (!user) throw new Error("not signed in");
+      const { error } = await supabase
+        .from("wishlist_items")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("book_id", id);
+      if (error) throw error;
+    },
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<WishlistItem[]>(queryKey) ?? [];
+      queryClient.setQueryData(
+        queryKey,
+        previous.filter((i) => i.id !== id),
+      );
+      return { previous };
+    },
+    onError: (_err, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast.error("Could not remove from wishlist. Please try again.");
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  const clearWishlist = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("not signed in");
+      const { error } = await supabase.from("wishlist_items").delete().eq("user_id", user.id);
+      if (error) throw error;
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<WishlistItem[]>(queryKey) ?? [];
+      queryClient.setQueryData(queryKey, []);
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  const isInWishlist = (id: string) => wishlist.some((item) => item.id === id);
+  const totalWishlistItems = useMemo(() => wishlist.length, [wishlist]);
+
+  return {
+    wishlist,
+    addToWishlist: (book: WishlistItem) => {
+      if (!requireAuth()) return;
+      addToWishlist.mutate(book);
+    },
+    removeFromWishlist: (id: string) => {
+      if (!requireAuth()) return;
+      removeFromWishlist.mutate(id);
+    },
+    isInWishlist,
+    clearWishlist: () => {
+      if (!user) return;
+      clearWishlist.mutate();
+    },
+    totalWishlistItems,
+  };
 }

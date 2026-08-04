@@ -21,10 +21,6 @@ export const Route = createFileRoute("/auth")({
         content:
           "Sign in or create your The Book Barn account to track orders, save a wishlist and manage store content.",
       },
-      { property: "og:title", content: "Sign In | The Book Barn" },
-      { property: "og:description", content: "Access your The Book Barn account." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuthPage,
@@ -34,32 +30,46 @@ function AuthPage() {
   const navigate = useNavigate();
   const { user, loading } = useSession();
   const { canManageContent, isLoading: rolesLoading } = useRoles(user?.id);
+
   const [busy, setBusy] = useState(false);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+
+  // Tracks the email that just failed sign-in specifically because it isn't
+  // confirmed yet, so we can offer a one-tap resend instead of a dead end.
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && user && !rolesLoading)
-      navigate({ to: canManageContent ? "/admin" : "/account" });
+    if (!loading && user && !rolesLoading) {
+      navigate({
+        to: canManageContent ? "/admin" : "/account",
+      });
+    }
   }, [loading, user, rolesLoading, canManageContent, navigate]);
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
+
     setBusy(true);
     setUnconfirmedEmail(null);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
     setBusy(false);
+
     if (error) {
-      // Supabase returns this message when the account exists but the email
-      // link hasn't been clicked yet — offer a one-tap resend instead of a dead end.
       if (error.message.toLowerCase().includes("email not confirmed")) {
         setUnconfirmedEmail(email);
         return toast.error("Please confirm your email before signing in.");
       }
       return toast.error(error.message);
     }
+
     toast.success("Welcome back!");
   }
 
@@ -78,26 +88,42 @@ function AuthPage() {
 
   async function signUp(e: React.FormEvent) {
     e.preventDefault();
+
     setBusy(true);
+
+    // emailRedirectTo was missing before — without it, Supabase falls back to
+    // its default Site URL, which may not point back to this app.
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { full_name: fullName },
+        data: {
+          full_name: fullName,
+        },
       },
     });
+
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Account created. Check your inbox to confirm your email.");
+
+    if (error) {
+      return toast.error(error.message);
+    }
+
+    toast.success("Account created! Check your inbox to confirm your email before signing in.");
   }
 
   async function google() {
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
-    if (result.error) return toast.error("Google sign-in failed. Please try again.");
+
+    if (result.error) {
+      return toast.error("Google sign in failed.");
+    }
+
     if (result.redirected) return;
+
     navigate({ to: "/account" });
   }
 
@@ -106,14 +132,21 @@ function AuthPage() {
       <section className="section-padding bg-surface">
         <div className="mx-auto w-full max-w-md px-4 sm:px-6">
           <div className="rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-elegant)]">
+
             <div className="flex justify-center">
               <Logo />
             </div>
+
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Sign in to track orders, save favourites and manage the store.
             </p>
 
-            <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">
+            <Button
+              variant="outline"
+              className="mt-6 w-full"
+              onClick={google}
+              type="button"
+            >
               Continue with Google
             </Button>
 
@@ -124,42 +157,60 @@ function AuthPage() {
             </div>
 
             <Tabs defaultValue="signin">
+
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="signin">Sign in</TabsTrigger>
-                <TabsTrigger value="signup">Create account</TabsTrigger>
+                <TabsTrigger value="signin">
+                  Sign in
+                </TabsTrigger>
+
+                <TabsTrigger value="signup">
+                  Create account
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="signin">
-                <form className="space-y-4 pt-5" onSubmit={signIn}>
+                <form
+                  className="space-y-4 pt-5"
+                  onSubmit={signIn}
+                >
                   <div className="space-y-2">
-                    <Label htmlFor="si-email">Email</Label>
+                    <Label htmlFor="si-email">
+                      Email
+                    </Label>
+
                     <Input
                       id="si-email"
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      autoComplete="email"
                     />
                   </div>
+
                   <div className="space-y-2">
+
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="si-pass">Password</Label>
+                      <Label htmlFor="si-pass">
+                        Password
+                      </Label>
+
                       <Link
                         to="/forgot-password"
                         className="text-xs font-medium text-primary hover:underline"
                       >
                         Forgot password?
                       </Link>
+
                     </div>
+
                     <Input
                       id="si-pass"
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      autoComplete="current-password"
                     />
+
                   </div>
 
                   {unconfirmedEmail && (
@@ -176,54 +227,80 @@ function AuthPage() {
                     </div>
                   )}
 
-                  <Button type="submit" className="w-full" disabled={busy}>
-                    {busy ? "Signing in…" : "Sign in"}
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={busy}
+                  >
+                    {busy ? "Signing in..." : "Sign in"}
                   </Button>
+
                 </form>
               </TabsContent>
 
               <TabsContent value="signup">
-                <form className="space-y-4 pt-5" onSubmit={signUp}>
+
+                <form
+                  className="space-y-4 pt-5"
+                  onSubmit={signUp}
+                >
+
                   <div className="space-y-2">
-                    <Label htmlFor="su-name">Full name</Label>
+                    <Label htmlFor="su-name">
+                      Full Name
+                    </Label>
+
                     <Input
                       id="su-name"
-                      required
-                      maxLength={100}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      autoComplete="name"
+                      required
                     />
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="su-email">Email</Label>
+                    <Label htmlFor="su-email">
+                      Email
+                    </Label>
+
                     <Input
                       id="su-email"
                       type="email"
-                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      autoComplete="email"
+                      required
                     />
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="su-pass">Password</Label>
+                    <Label htmlFor="su-pass">
+                      Password
+                    </Label>
+
                     <Input
                       id="su-pass"
                       type="password"
-                      required
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      autoComplete="new-password"
+                      required
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={busy}>
-                    {busy ? "Creating account…" : "Create account"}
+
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={busy}
+                  >
+                    {busy ? "Creating Account..." : "Create Account"}
                   </Button>
+
                 </form>
+
               </TabsContent>
+
             </Tabs>
+
           </div>
         </div>
       </section>
