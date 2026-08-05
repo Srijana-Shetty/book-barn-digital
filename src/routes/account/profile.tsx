@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { AccountShell } from "@/components/account/Account";
+import { AccountShell } from "@/components/account/AccountShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
