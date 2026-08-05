@@ -2,10 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import {
-  Package,
-  Download,
-} from "lucide-react";
+import { Package, Download } from "lucide-react";
 
 import { downloadInvoice } from "@/lib/invoice";
 import { Button } from "@/components/ui/button";
@@ -17,12 +14,7 @@ export const Route = createFileRoute("/account/orders")({
   component: OrdersPage,
 });
 
-const STATUS_STEPS = [
-  "Pending",
-  "Payment Verified",
-  "Ready for Pickup",
-  "Completed",
-];
+const STATUS_STEPS = ["Pending", "Payment Verified", "Ready for Pickup", "Completed"];
 
 const STATUS_COLORS: Record<string, string> = {
   Pending: "bg-yellow-100 text-yellow-700",
@@ -69,13 +61,19 @@ function OrdersPage() {
     };
   }, [user, queryClient]);
 
-  const { data: orders, isLoading, isFetching, error } = useQuery({
+  const {
+    data: orders,
+    isLoading,
+    isFetching,
+    error,
+  } = useQuery({
     queryKey: ["orders", user?.id],
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select(`
+        .select(
+          `
           *,
           
           payments(
@@ -90,7 +88,8 @@ function OrdersPage() {
               title
             )
           )
-        `)
+        `,
+        )
         .eq("user_id", user!.id)
         .order("created_at", { ascending: false });
 
@@ -113,10 +112,7 @@ function OrdersPage() {
   }
 
   return (
-    <AccountShell
-      title="My Orders"
-      description="Track your pickup orders"
-    >
+    <AccountShell title="My Orders" description="Track your pickup orders">
       {(isLoading || isFetching) && (
         <div className="space-y-4">
           <p>Loading orders...</p>
@@ -136,9 +132,7 @@ function OrdersPage() {
         <div className="rounded-2xl border border-border bg-card p-10 text-center shadow-sm">
           <Package className="mx-auto mb-4 h-12 w-12 text-primary" />
 
-          <h2 className="text-2xl font-semibold">
-            No Orders Yet
-          </h2>
+          <h2 className="text-2xl font-semibold">No Orders Yet</h2>
 
           <p className="mt-2 text-muted-foreground">
             Once you place a pickup order, it will appear here.
@@ -147,157 +141,136 @@ function OrdersPage() {
       )}
 
       <div className="space-y-6">
-        {!isLoading && !error && orders?.map((order) => {
-          const payment = order.payments?.[0];
+        {!isLoading &&
+          !error &&
+          orders?.map((order) => {
+            const payment = order.payments?.[0];
 
-          const invoiceNumber = `INV-${new Date(order.created_at)
-            .toISOString()
-            .slice(0, 10)
-            .replaceAll("-", "")}-${order.order_number}`;
+            const invoiceNumber = `INV-${new Date(order.created_at)
+              .toISOString()
+              .slice(0, 10)
+              .replaceAll("-", "")}-${order.order_number}`;
 
-          const orderItems = (order.order_items ?? []) as unknown as OrderItemRow[];
-          const books = orderItems.map((item) => ({
-            title: item.books?.title ?? "Book",
-            quantity: item.quantity,
-            price: item.unit_price,
-          }));
+            const orderItems = (order.order_items ?? []) as unknown as OrderItemRow[];
+            const books = orderItems.map((item) => ({
+              title: item.books?.title ?? "Book",
+              quantity: item.quantity,
+              price: item.unit_price,
+            }));
 
-          const currentStep = STATUS_STEPS.indexOf(order.status);
+            const currentStep = STATUS_STEPS.indexOf(order.status);
 
-          return (
-            <div
-              key={order.id}
-              className="rounded-2xl border border-border bg-card p-6 shadow-sm"
-            >
-              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold">
-                    Order #{order.id.slice(0, 8).toUpperCase()}
-                  </h3>
+            return (
+              <div
+                key={order.id}
+                className="rounded-2xl border border-border bg-card p-6 shadow-sm"
+              >
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold">
+                      Order #{order.id.slice(0, 8).toUpperCase()}
+                    </h3>
 
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {new Date(order.created_at).toLocaleString()}
-                  </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {new Date(order.created_at).toLocaleString()}
+                    </p>
 
-                  {payment && (
-  <>
-    <p className="mt-2 text-sm text-muted-foreground">
-      Payment :
-      <span className="font-medium">
-        {payment.method}
-      </span>
-    </p>
+                    {payment && (
+                      <>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          Payment :<span className="font-medium">{payment.method}</span>
+                        </p>
 
-    <p className="mt-2 text-sm text-muted-foreground">
-      Pickup :
-      <span className="font-medium">
-        Book Barn, Kannur, Bangalore
-      </span>
-    </p>
-  </>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          Pickup :<span className="font-medium">Book Barn, Kannur, Bangalore</span>
+                        </p>
+                      </>
+                    )}
+                  </div>
 
-                  )}
-                </div>
+                  <div className="flex flex-col items-start gap-3 md:items-end">
+                    <p className="text-2xl font-bold">₹{order.total}</p>
 
-                <div className="flex flex-col items-start gap-3 md:items-end">
+                    <span
+                      className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${
+                        STATUS_COLORS[order.status]
+                      }`}
+                    >
+                      {order.status}
+                    </span>
 
-                  <p className="text-2xl font-bold">
-                    ₹{order.total}
-                  </p>
+                    <Button
+                      className="mt-1 bg-primary text-primary-foreground font-semibold shadow-md hover:bg-primary/90 hover:shadow-lg transition-shadow"
+                      onClick={() =>
+                        downloadInvoice({
+                          invoiceNumber,
 
-                  <span
-                    className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${
-                      STATUS_COLORS[order.status]
-                    }`}
-                  >
-                    {order.status}
-                  </span>
+                          orderNumber: order.order_number,
 
-                  <Button
-                    className="mt-1 bg-primary text-primary-foreground font-semibold shadow-md hover:bg-primary/90 hover:shadow-lg transition-shadow"
-                    onClick={() =>
-                      downloadInvoice({
-                        invoiceNumber,
+                          pickupLocation: "Book Barn, Kannur, Bangalore",
 
-                        orderNumber: order.order_number,
+                          paymentMethod: payment?.method ?? "Cash on Delivery",
 
-                       pickupLocation: "Book Barn, Kannur, Bangalore",
+                          paymentStatus: payment?.status ?? order.payment_status,
 
-                        paymentMethod:
-                          payment?.method ?? "Cash on Delivery",
+                          orderStatus: order.status,
 
-                        paymentStatus:
-                          payment?.status ?? order.payment_status,
+                          books,
 
-                        orderStatus: order.status,
+                          subtotal: order.total,
 
-                        books,
+                          gst: 0,
 
-                        subtotal: order.total,
+                          total: order.total,
 
-                        gst: 0,
-
-                        total: order.total,
-
-                        orderDate: new Date(
-                          order.created_at,
-                        ).toLocaleDateString(),
-                      })
-                    }
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-
-                    Download Invoice
-                  </Button>
-
-                </div>
-              </div>
-
-              {order.status === "Cancelled" ? (
-                <div className="mt-6 rounded-xl bg-red-100 p-4 text-center font-medium text-red-700">
-                 ❌ Your pickup order has been cancelled.
-                </div>
-              ) : (
-                <div className="mt-8">
-                  <div className="flex justify-between">
-                    {STATUS_STEPS.map((step, index) => {
-                      const active = index <= currentStep;
-
-                      return (
-                        <div
-                          key={step}
-                          className="flex flex-1 flex-col items-center"
-                        >
-                          <div
-                            className={`h-5 w-5 rounded-full border-2 ${
-                              active
-                                ? "border-green-600 bg-green-600"
-                                : "border-gray-300 bg-white"
-                            }`}
-                          />
-
-                          {index !== STATUS_STEPS.length - 1 && (
-                            <div
-                              className={`h-1 w-full ${
-                                index < currentStep
-                                  ? "bg-green-600"
-                                  : "bg-gray-300"
-                              }`}
-                            />
-                          )}
-
-                          <p className="mt-2 text-center text-[10px] font-medium">
-                            {step}
-                          </p>
-                        </div>
-                      );
-                    })}
+                          orderDate: new Date(order.created_at).toLocaleDateString(),
+                        })
+                      }
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      Download Invoice
+                    </Button>
                   </div>
                 </div>
-              )}
-            </div>
-          );
-        })}
+
+                {order.status === "Cancelled" ? (
+                  <div className="mt-6 rounded-xl bg-red-100 p-4 text-center font-medium text-red-700">
+                    ❌ Your pickup order has been cancelled.
+                  </div>
+                ) : (
+                  <div className="mt-8">
+                    <div className="flex justify-between">
+                      {STATUS_STEPS.map((step, index) => {
+                        const active = index <= currentStep;
+
+                        return (
+                          <div key={step} className="flex flex-1 flex-col items-center">
+                            <div
+                              className={`h-5 w-5 rounded-full border-2 ${
+                                active
+                                  ? "border-green-600 bg-green-600"
+                                  : "border-gray-300 bg-white"
+                              }`}
+                            />
+
+                            {index !== STATUS_STEPS.length - 1 && (
+                              <div
+                                className={`h-1 w-full ${
+                                  index < currentStep ? "bg-green-600" : "bg-gray-300"
+                                }`}
+                              />
+                            )}
+
+                            <p className="mt-2 text-center text-[10px] font-medium">{step}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
       </div>
     </AccountShell>
   );
