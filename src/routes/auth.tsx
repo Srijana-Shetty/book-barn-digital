@@ -113,26 +113,25 @@ function AuthPage() {
     toast.success("Account created! Check your inbox to confirm your email before signing in.");
   }
 
-  async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
+  // async function google() {
+  //   const result = await lovable.auth.signInWithOAuth("google", {
+  //     redirect_uri: window.location.origin,
+  //   });
 
-    if (result.error) {
-      return toast.error("Google sign in failed.");
-    }
+  //   if (result.error) {
+  //     return toast.error("Google sign in failed.");
+  //   }
 
-    if (result.redirected) return;
+  //   if (result.redirected) return;
 
-    navigate({ to: "/account" });
-  }
+  //   navigate({ to: "/account" });
+  // }
 
   return (
     <SiteLayout>
       <section className="section-padding bg-surface">
         <div className="mx-auto w-full max-w-md px-4 sm:px-6">
-          <div className="rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-elegant)]">
-
+          <div className="rounded-3xl border border-border bg-card p-8 shadow-(--shadow-elegant)">
             <div className="flex justify-center">
               <Logo />
             </div>
@@ -141,42 +140,32 @@ function AuthPage() {
               Sign in to track orders, save favourites and manage the store.
             </p>
 
-            <Button
+            {/* <Button
               variant="outline"
               className="mt-6 w-full"
               onClick={google}
               type="button"
             >
               Continue with Google
-            </Button>
+            </Button> */}
 
-            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+            {/* <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-border" />
               or use your email
               <span className="h-px flex-1 bg-border" />
-            </div>
+            </div> */}
 
-            <Tabs defaultValue="signin">
-
+            <Tabs defaultValue="signin" className="mt-8">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="signin">
-                  Sign in
-                </TabsTrigger>
+                <TabsTrigger value="signin">Sign in</TabsTrigger>
 
-                <TabsTrigger value="signup">
-                  Create account
-                </TabsTrigger>
+                <TabsTrigger value="signup">Create account</TabsTrigger>
               </TabsList>
 
               <TabsContent value="signin">
-                <form
-                  className="space-y-4 pt-5"
-                  onSubmit={signIn}
-                >
+                <form className="space-y-4 pt-5" onSubmit={signIn}>
                   <div className="space-y-2">
-                    <Label htmlFor="si-email">
-                      Email
-                    </Label>
+                    <Label htmlFor="si-email">Email</Label>
 
                     <Input
                       id="si-email"
@@ -188,11 +177,8 @@ function AuthPage() {
                   </div>
 
                   <div className="space-y-2">
-
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="si-pass">
-                        Password
-                      </Label>
+                      <Label htmlFor="si-pass">Password</Label>
 
                       <Link
                         to="/forgot-password"
@@ -200,7 +186,6 @@ function AuthPage() {
                       >
                         Forgot password?
                       </Link>
-
                     </div>
 
                     <Input
@@ -210,7 +195,6 @@ function AuthPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
-
                   </div>
 
                   {unconfirmedEmail && (
@@ -227,28 +211,16 @@ function AuthPage() {
                     </div>
                   )}
 
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={busy}
-                  >
+                  <Button type="submit" className="w-full" disabled={busy}>
                     {busy ? "Signing in..." : "Sign in"}
                   </Button>
-
                 </form>
               </TabsContent>
 
               <TabsContent value="signup">
-
-                <form
-                  className="space-y-4 pt-5"
-                  onSubmit={signUp}
-                >
-
+                <form className="space-y-4 pt-5" onSubmit={signUp}>
                   <div className="space-y-2">
-                    <Label htmlFor="su-name">
-                      Full Name
-                    </Label>
+                    <Label htmlFor="su-name">Full Name</Label>
 
                     <Input
                       id="su-name"
@@ -259,9 +231,7 @@ function AuthPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="su-email">
-                      Email
-                    </Label>
+                    <Label htmlFor="su-email">Email</Label>
 
                     <Input
                       id="su-email"
@@ -273,9 +243,7 @@ function AuthPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="su-pass">
-                      Password
-                    </Label>
+                    <Label htmlFor="su-pass">Password</Label>
 
                     <Input
                       id="su-pass"
@@ -287,20 +255,12 @@ function AuthPage() {
                     />
                   </div>
 
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={busy}
-                  >
+                  <Button type="submit" className="w-full" disabled={busy}>
                     {busy ? "Creating Account..." : "Create Account"}
                   </Button>
-
                 </form>
-
               </TabsContent>
-
             </Tabs>
-
           </div>
         </div>
       </section>
