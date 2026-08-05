@@ -48,7 +48,7 @@ function createSupabaseClient() {
     throw new Error(message);
   }
   console.log("SUPABASE_URL:", SUPABASE_URL);
-  console.log("SUPABASE_KEY:", SUPABASE_PUBLISHABLE_KEY?.substring(0, 20) + "...");
+  console.log("SUPABASE_KEY:", SUPABASE_PUBLISHABLE_KEY?.length);
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
       fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
