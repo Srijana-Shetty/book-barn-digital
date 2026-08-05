@@ -54,11 +54,7 @@ interface AccountShellProps {
   children: ReactNode;
 }
 
-export function AccountShell({
-  title,
-  description,
-  children,
-}: AccountShellProps) {
+export function AccountShell({ title, description, children }: AccountShellProps) {
   const navigate = useNavigate();
   const { user, loading } = useSession();
 
@@ -95,9 +91,7 @@ export function AccountShell({
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
 
-          const isActive = item.end
-            ? pathname === item.to
-            : pathname.startsWith(item.to);
+          const isActive = item.end ? pathname === item.to : pathname.startsWith(item.to);
 
           return (
             <Link
@@ -108,7 +102,7 @@ export function AccountShell({
                 "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                 isActive
                   ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
               <Icon className="h-4 w-4" />
@@ -132,11 +126,7 @@ export function AccountShell({
   if (loading || !user) {
     return (
       <SiteLayout>
-        <PageHero
-          eyebrow="Account"
-          title={title}
-          description={description}
-        />
+        <PageHero eyebrow="Account" title={title} description={description} />
 
         <section className="section-padding bg-background">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -149,15 +139,10 @@ export function AccountShell({
 
   return (
     <SiteLayout>
-      <PageHero
-        eyebrow="Account"
-        title={title}
-        description={description}
-      />
+      <PageHero eyebrow="Account" title={title} description={description} />
 
       <section className="section-padding bg-background">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-
           {/* Mobile Menu */}
 
           <div className="mb-4 lg:hidden">
@@ -167,23 +152,15 @@ export function AccountShell({
               onClick={() => setMobileNavOpen(!mobileNavOpen)}
             >
               Account Menu
-
-              {mobileNavOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Menu className="h-4 w-4" />
-              )}
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </Button>
 
             {mobileNavOpen && (
-              <div className="mt-3 rounded-2xl border bg-card p-4 shadow-sm">
-                {sidebarContent}
-              </div>
+              <div className="mt-3 rounded-2xl border bg-card p-4 shadow-sm">{sidebarContent}</div>
             )}
           </div>
 
           <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-
             {/* Desktop Sidebar */}
 
             <aside className="hidden lg:block">
@@ -194,10 +171,7 @@ export function AccountShell({
 
             {/* Page Content */}
 
-            <main className="min-w-0">
-              {children}
-            </main>
-
+            <main className="min-w-0">{children}</main>
           </div>
         </div>
       </section>
