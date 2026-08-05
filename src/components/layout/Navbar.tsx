@@ -5,7 +5,7 @@ import {
   Menu,
   Phone,
   Search,
-  ShieldCheck,
+  User,
   X,
   Heart,
   ShoppingCart,
@@ -30,7 +30,7 @@ export function Navbar() {
   const { user } = useSession();
   const { canManageContent } = useRoles(user?.id);
   const accountTo = canManageContent ? "/admin" : user ? "/account" : "/auth";
-  const accountLabel = canManageContent ? "Admin dashboard" : user ? "My account" : "Admin login";
+  const accountLabel = canManageContent ? "Admin dashboard" : user ? "My account" : "User login";
   const { totalItems } = useCart();
   const { wishlist } = useWishlist();
 
@@ -59,7 +59,7 @@ export function Navbar() {
     >
       <nav
         aria-label="Primary"
-        className="mx-auto grid max-w-7xl grid-cols-3 items-center px-3 py-3 sm:px-6 sm:py-4"
+        className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-2 px-3 py-3 sm:px-6 sm:py-4"
       >
         {/* Left: hamburger menu toggle */}
         <div className="flex justify-start">
@@ -76,9 +76,9 @@ export function Navbar() {
           </Button>
         </div>
 
-        {/* Centre: logo */}
-        <div className="flex justify-center overflow-hidden">
-          <Link to="/" aria-label={`${business.name} home`} className="scale-90 sm:scale-100">
+        {/* Centre: logo — takes the remaining flexible space so it never gets squeezed */}
+        <div className="flex min-w-0 justify-center px-1">
+          <Link to="/" aria-label={`${business.name} home`} className="min-w-0">
             <Logo
               logoUrl={business.logo_url}
               name={business.name}
@@ -154,7 +154,7 @@ export function Navbar() {
             </a>
           </Button>
 
-          {/* Admin / Account — hidden below md, reachable via mobile menu instead */}
+          {/* User / Account login — hidden below md, reachable via mobile menu instead */}
           <Button
             variant="ghost"
             size="icon"
@@ -162,12 +162,13 @@ export function Navbar() {
             className="hidden text-primary-foreground hover:bg-primary-foreground/12 hover:text-gold md:inline-flex"
           >
             <Link to={accountTo} aria-label={accountLabel}>
-              <ShieldCheck className="h-5 w-5" />
+              <User className="h-5 w-5" />
             </Link>
           </Button>
         </div>
       </nav>
 
+      {/* Dropdown menu — now works the same way on every screen size, including desktop */}
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -176,9 +177,9 @@ export function Navbar() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-primary-foreground/12 bg-emerald-800 md:hidden"
+            className="overflow-hidden border-t border-primary-foreground/12 bg-emerald-800"
           >
-            <ul className="space-y-1 px-4 pt-3 pb-5 sm:px-6">
+            <ul className="mx-auto flex max-w-3xl flex-col gap-1 px-4 pt-3 pb-5 sm:px-6 md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-2 md:py-4">
               {links.map((link) => (
                 <li key={link.to}>
                   <Link
@@ -200,14 +201,19 @@ export function Navbar() {
                   </Link>
                 </li>
               )}
-              <li className="flex flex-col gap-2 pt-3 sm:flex-row">
+              {/* Call + login buttons: only needed here on mobile — desktop already has
+                  standalone icon buttons for these in the header row above. */}
+              <li className="flex flex-col gap-2 pt-3 sm:flex-row md:hidden">
                 <Button variant="gold" size="sm" asChild className="w-full sm:flex-1">
                   <a href={telHref(contact.phones[0])}>
                     <Phone /> Call Now
                   </a>
                 </Button>
                 <Button variant="onDark" size="sm" asChild className="w-full sm:flex-1">
-                  <Link to={accountTo}>{accountLabel}</Link>
+                  <Link to={accountTo}>
+                    <User className="mr-1.5 h-4 w-4" />
+                    {accountLabel}
+                  </Link>
                 </Button>
               </li>
             </ul>

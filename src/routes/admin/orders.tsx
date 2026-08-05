@@ -1,8 +1,16 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, ShieldCheck, Truck, XCircle } from "lucide-react";
+import { FileText, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
@@ -27,16 +35,39 @@ export const Route = createFileRoute("/admin/orders")({
   component: AdminOrdersPage,
 });
 
-type OrderRow = {
+interface OrderRow {
   id: string;
   order_number: string;
   status: string;
   payment_status: string;
   total: number;
   created_at: string;
-  shipping_address: { full_name: string; phone: string } | null;
-  payments: { id: string; method: string; status: string; screenshot_url: string | null }[];
-};
+
+  payments: {
+    id: string;
+    method: string;
+    status: string;
+    screenshot_url: string | null;
+  }[];
+
+  shipping_address: {
+    full_name: string;
+    phone: string;
+    line1: string;
+    line2: string | null;
+    city: string;
+    state: string;
+    pincode: string;
+  } | null;
+
+  order_items: {
+    quantity: number;
+    price: number;
+    books: {
+      title: string;
+    } | null;
+  }[];
+}
 
 const PAYMENT_STATUS_STYLES: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
@@ -46,12 +77,13 @@ const PAYMENT_STATUS_STYLES: Record<string, string> = {
 };
 
 const ORDER_STATUS_STYLES: Record<string, string> = {
-  Pending: "bg-amber-100 text-amber-700",
+  Pending: "bg-yellow-100 text-yellow-700",
   Confirmed: "bg-blue-100 text-blue-700",
   Packed: "bg-indigo-100 text-indigo-700",
   Shipped: "bg-purple-100 text-purple-700",
-  Delivered: "bg-emerald-100 text-emerald-700",
-  Cancelled: "bg-rose-100 text-rose-700",
+  "Out for Delivery": "bg-orange-100 text-orange-700",
+  Delivered: "bg-green-100 text-green-700",
+  Cancelled: "bg-red-100 text-red-700",
 };
 
 function badge(styles: Record<string, string>, value: string) {
@@ -66,8 +98,11 @@ function useOrders() {
         .from("orders")
         .select(
           `id, order_number, status, payment_status, total, created_at,
-           shipping_address:shipping_address_id ( full_name, phone ),
-           payments ( id, method, status, screenshot_url )`,
+           shipping_address:shipping_address_id (
+             full_name, phone, line1, line2, city, state, pincode
+           ),
+           payments ( id, method, status, screenshot_url ),
+           order_items ( quantity, price, books ( title ) )`,
         )
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -168,7 +203,7 @@ function AdminOrdersPage() {
             </thead>
             <tbody className="divide-y divide-border">
               {orders.map((order) => {
-                const payment = order.payments[0];
+                const payment = order.payments?.[0];
                 const isUpi = payment?.method === "UPI";
                 const isPending = order.payment_status === "Pending Verification";
 
@@ -240,33 +275,28 @@ function AdminOrdersPage() {
                             Mark as Paid
                           </Button>
                         )}
-                        {order.status !== "Delivered" && order.status !== "Cancelled" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              updateOrder.mutate({ orderId: order.id, orderStatus: "Delivered" })
-                            }
-                            disabled={updateOrder.isPending}
-                          >
-                            <Truck className="mr-1.5 h-3.5 w-3.5" />
-                            Mark as Delivered
-                          </Button>
-                        )}
-                        {order.status !== "Cancelled" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="text-destructive hover:bg-destructive/5"
-                            onClick={() =>
-                              updateOrder.mutate({ orderId: order.id, orderStatus: "Cancelled" })
-                            }
-                            disabled={updateOrder.isPending}
-                          >
-                            <XCircle className="mr-1.5 h-3.5 w-3.5" />
-                            Cancel Order
-                          </Button>
-                        )}
+                        <Select
+                          value={order.status}
+                          onValueChange={(value) =>
+                            updateOrder.mutate({
+                              orderId: order.id,
+                              orderStatus: value,
+                            })
+                          }
+                        >
+                          <SelectTrigger className="w-[190px]">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Pending">Pending</SelectItem>
+                            <SelectItem value="Confirmed">Confirmed</SelectItem>
+                            <SelectItem value="Packed">Packed</SelectItem>
+                            <SelectItem value="Shipped">Shipped</SelectItem>
+                            <SelectItem value="Out for Delivery">Out for Delivery</SelectItem>
+                            <SelectItem value="Delivered">Delivered</SelectItem>
+                            <SelectItem value="Cancelled">Cancelled</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </td>
                   </tr>
@@ -281,9 +311,7 @@ function AdminOrdersPage() {
       <Dialog open={!!previewOrder} onOpenChange={(open) => !open && setPreviewOrder(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>
-              Payment proof — #{previewOrder?.order_number}
-            </DialogTitle>
+            <DialogTitle>Payment proof — #{previewOrder?.order_number}</DialogTitle>
           </DialogHeader>
 
           {previewLoading ? (

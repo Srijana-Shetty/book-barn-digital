@@ -53,35 +53,135 @@ type BookQueryOptions = {
   featured?: boolean;
   bestseller?: boolean;
   newArrival?: boolean;
+
   categorySlug?: string;
+  author?: string;
+
   search?: string;
+
+  minPrice?: number;
+  maxPrice?: number;
+
+  sort?:
+    | "latest"
+    | "az"
+    | "za"
+    | "price_low"
+    | "price_high";
+
   limit?: number;
 };
 
 export function useBooks(options: BookQueryOptions = {}) {
   return useQuery({
-    queryKey: ["books", "list", options],
-    staleTime: 60 * 1000,
+    queryKey: ["books", options],
+
+    staleTime: 60000,
+
     queryFn: async (): Promise<Book[]> => {
       let query = supabase
         .from("books")
         .select(BOOK_SELECT)
         .eq("visibility", true)
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
+        .eq("status", "published");
 
-      if (options.featured) query = query.eq("is_featured", true);
-      if (options.bestseller) query = query.eq("is_bestseller", true);
-      if (options.newArrival) query = query.eq("is_new_arrival", true);
+      // Featured
+
+      if (options.featured)
+        query = query.eq("is_featured", true);
+
+      // Bestseller
+
+      if (options.bestseller)
+        query = query.eq("is_bestseller", true);
+
+      // New Arrival
+
+      if (options.newArrival)
+        query = query.eq("is_new_arrival", true);
+
+      // Search
+
       if (options.search) {
         const term = `%${options.search}%`;
-        query = query.or(`title.ilike.${term},isbn.ilike.${term},subtitle.ilike.${term}`);
+
+        query = query.or(
+          `title.ilike.${term},
+           subtitle.ilike.${term},
+           isbn.ilike.${term}`
+        );
       }
-      if (options.limit) query = query.limit(options.limit);
+
+      // Category
+
+      if (options.categorySlug) {
+        query = query.eq(
+          "categories.slug",
+          options.categorySlug
+        );
+      }
+
+      // Author
+
+      if (options.author) {
+        query = query.ilike(
+          "authors.name",
+          `%${options.author}%`
+        );
+      }
+
+      // Price
+
+      if (options.minPrice !== undefined) {
+        query = query.gte("price", options.minPrice);
+      }
+
+      if (options.maxPrice !== undefined) {
+        query = query.lte("price", options.maxPrice);
+      }
+
+      // Sorting
+
+      switch (options.sort) {
+        case "az":
+          query = query.order("title", {
+            ascending: true,
+          });
+          break;
+
+        case "za":
+          query = query.order("title", {
+            ascending: false,
+          });
+          break;
+
+        case "price_low":
+          query = query.order("price", {
+            ascending: true,
+          });
+          break;
+
+        case "price_high":
+          query = query.order("price", {
+            ascending: false,
+          });
+          break;
+
+        default:
+          query = query.order("created_at", {
+            ascending: false,
+          });
+      }
+
+      if (options.limit) {
+        query = query.limit(options.limit);
+      }
 
       const { data, error } = await query;
+
       if (error) throw error;
-      return (data ?? []) as unknown as Book[];
+
+      return data as Book[];
     },
   });
 }
@@ -98,6 +198,25 @@ export function useCategories() {
         .order("sort_order");
       if (error) throw error;
       return data ?? [];
+    },
+  });
+}
+
+export function useAuthors() {
+  return useQuery({
+    queryKey: ["authors"],
+
+    staleTime: 300000,
+
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("authors")
+        .select("id,name")
+        .order("name");
+
+      if (error) throw error;
+
+      return data;
     },
   });
 }

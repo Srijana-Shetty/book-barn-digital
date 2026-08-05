@@ -52,18 +52,29 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <span className={cn("flex min-w-0 items-center gap-3", className)}>
+    <span className={cn("flex min-w-0 items-center gap-2 sm:gap-3", className)}>
       {logoUrl ? (
-        <img src={logoUrl} alt={`${name} logo`} className="h-10 w-10 shrink-0 rounded-lg object-contain" />
+        <img
+          src={logoUrl}
+          alt={`${name} logo`}
+          className="h-8 w-8 shrink-0 rounded-lg object-contain sm:h-10 sm:w-10"
+        />
       ) : (
         <LogoMark
-          className={cn("shrink-0 transition-transform duration-500 group-hover:rotate-3", tone === "light" ? "text-gold" : "text-primary")}
+          className={cn(
+            "h-8 w-8 shrink-0 transition-transform duration-500 group-hover:rotate-3 sm:h-10 sm:w-10",
+            tone === "light" ? "text-gold" : "text-primary",
+          )}
         />
       )}
       <span className="min-w-0">
         <span
           className={cn(
-            "block truncate font-display text-[0.95rem] font-bold tracking-[0.16em] sm:text-base",
+            // Stays on exactly one line — font size shrinks fluidly with viewport
+            // width (via clamp) instead of wrapping to a second line or getting
+            // cut off with an ellipsis on narrow phone screens.
+            "block whitespace-nowrap font-display font-bold leading-tight tracking-[0.05em]",
+            "text-[clamp(0.6rem,3.4vw,0.95rem)] sm:tracking-[0.16em]",
             tone === "light" ? "text-primary-foreground" : "text-primary-deep",
           )}
         >
@@ -72,7 +83,8 @@ export function Logo({
         {company ? (
           <span
             className={cn(
-              "block truncate text-[0.6rem] tracking-[0.24em] uppercase",
+              "block whitespace-nowrap uppercase leading-tight tracking-[0.06em]",
+              "text-[clamp(0.42rem,2.3vw,0.6rem)] sm:tracking-[0.24em]",
               tone === "light" ? "text-primary-foreground/70" : "text-muted-foreground",
             )}
           >

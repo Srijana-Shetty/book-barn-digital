@@ -1,11 +1,11 @@
 import aboutStore from "@/assets/about-store.jpg";
-import heroBookstore from "@/assets/hero-bookstore.jpg";
+import heroBookstore from "@/assets/station.png";
 import libraryImg from "@/assets/library-setup.jpg";
 import officeImg from "@/assets/office-supplies.jpg";
 import printingImg from "@/assets/printing.jpg";
 import schoolImg from "@/assets/school-supplies.jpg";
 import studentsImg from "@/assets/students-reading.jpg";
-import storeFront from "@/assets/store-front.png.asset.json";
+import storeFront from "@/assets/store-front.png";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useGallery } from "@/hooks/use-site-content";
@@ -42,15 +42,15 @@ export function GallerySection() {
               className={cn(i === 0 && "col-span-2 row-span-2", i === 5 && "md:col-span-2")}
             >
               <figure className="group h-full overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)] transition-shadow duration-500 hover:shadow-[var(--shadow-lift)]">
-                <img
-                  src={img.image_url}
-                  alt={img.title ?? "The Book Barn gallery image"}
-                  loading="lazy"
-                  className={cn(
-                    "w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110",
-                    i === 0 ? "h-full min-h-64" : "h-40 md:h-48",
-                  )}
-                />
+               <img
+  src={i === 0 ? storeFront : img.image_url}
+  alt={img.title ?? "The Book Barn gallery image"}
+  loading="lazy"
+  className={cn(
+    "w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110",
+    i === 0 ? "h-full min-h-64" : "h-40 md:h-48",
+  )}
+/>
               </figure>
             </StaggerItem>
           ))}

@@ -42,15 +42,25 @@ export function BookShowcase({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={eyebrow} title={title} description={description} />
         {isLoading ? (
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className="mt-14 flex gap-4 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0 md:grid-cols-3 lg:grid-cols-5 [&::-webkit-scrollbar]:hidden"
+          >
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-96 rounded-3xl" />
+              <Skeleton
+                key={i}
+                className="h-96 w-[62%] shrink-0 rounded-3xl sm:w-auto"
+              />
             ))}
           </div>
         ) : (
-          <Stagger className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <Stagger
+            className="mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:snap-none sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 [&::-webkit-scrollbar]:hidden"
+          >
             {books!.map((book) => (
-              <StaggerItem key={book.id} className="h-full">
+              <StaggerItem
+                key={book.id}
+                className="h-full w-[62%] shrink-0 snap-center sm:w-auto"
+              >
                 <BookCard book={book} />
               </StaggerItem>
             ))}

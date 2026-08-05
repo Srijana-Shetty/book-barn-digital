@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 
 import aboutImage from "@/assets/about-store.jpg";
-import storeFront from "@/assets/store-front.png.asset.json";
+import storeFront from "@/assets/store-front.png";
 import { Reveal } from "@/components/motion/Reveal";
 import { Button } from "@/components/ui/button";
 import { useSiteContent } from "@/hooks/use-site-content";
@@ -21,14 +21,14 @@ export function AboutSection({ showCta = true }: { showCta?: boolean }) {
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
         <Reveal variant="scale" className="relative">
           <div className="group overflow-hidden rounded-3xl shadow-[var(--shadow-card)]">
-            <img
-              src={storeFront.url}
-              alt="Shelves of children's books, activity books and academic titles inside The Book Barn"
-              loading="lazy"
-              width={1360}
-              height={1020}
-              className="h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-105"
-            />
+           <img
+  src={storeFront}
+  alt="Shelves of children's books, activity books and academic titles inside The Book Barn"
+  loading="lazy"
+  width={1360}
+  height={1020}
+  className="h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-105"
+/>
           </div>
           <div className="absolute -bottom-8 -right-2 hidden w-44 overflow-hidden rounded-2xl border-4 border-background shadow-[var(--shadow-lift)] sm:block lg:-right-8 lg:w-56">
             <img
