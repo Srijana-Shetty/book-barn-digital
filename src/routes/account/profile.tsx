@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { AccountShell } from "@/components/account/AccountShell";
+import { AccountShell } from "@/components/account/Account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -126,18 +126,34 @@ function ProfilePage() {
                 <Upload className="h-4 w-4" />
                 Change photo
               </span>
-              <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleAvatarChange} className="hidden" />
+              <input
+                type="file"
+                accept="image/jpeg,image/jpg,image/png"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
             </label>
           </div>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="p-name">Full name</Label>
-              <Input id="p-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+              <Input
+                id="p-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="p-phone">Phone number</Label>
-              <Input id="p-phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="numeric" maxLength={10} />
+              <Input
+                id="p-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                inputMode="numeric"
+                maxLength={10}
+              />
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="p-email">Email</Label>

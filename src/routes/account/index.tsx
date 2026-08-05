@@ -22,16 +22,9 @@ function useAccountStats(userId?: string) {
     enabled: !!userId,
     queryFn: async () => {
       const [ordersRes, profileRes] = await Promise.all([
-        supabase
-          .from("orders")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId!),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("user_id", userId!),
 
-        supabase
-          .from("profiles")
-          .select("full_name, email, avatar_url")
-          .eq("id", userId!)
-          .single(),
+        supabase.from("profiles").select("full_name, email, avatar_url").eq("id", userId!).single(),
       ]);
 
       return {
@@ -72,72 +65,56 @@ function AccountDashboard() {
 
         {/* Stat cards */}
         <div className="grid gap-4 sm:grid-cols-2">
-  {isLoading ? (
-    <>
-      <Skeleton className="h-24 rounded-2xl" />
-      <Skeleton className="h-24 rounded-2xl" />
-    </>
-  ) : (
-    <>
-      <Link
-        to="/account/orders"
-        className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-shadow hover:shadow-[var(--shadow-elegant)]"
-      >
-        <Package className="h-5 w-5 text-primary" />
+          {isLoading ? (
+            <>
+              <Skeleton className="h-24 rounded-2xl" />
+              <Skeleton className="h-24 rounded-2xl" />
+            </>
+          ) : (
+            <>
+              <Link
+                to="/account/orders"
+                className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-shadow hover:shadow-[var(--shadow-elegant)]"
+              >
+                <Package className="h-5 w-5 text-primary" />
 
-        <p className="mt-3 text-2xl font-semibold text-foreground">
-          {data?.ordersCount}
-        </p>
+                <p className="mt-3 text-2xl font-semibold text-foreground">{data?.ordersCount}</p>
 
-        <p className="text-sm text-muted-foreground">
-          Orders
-        </p>
-      </Link>
+                <p className="text-sm text-muted-foreground">Orders</p>
+              </Link>
 
-      <Link
-        to="/wishlist"
-        className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-shadow hover:shadow-[var(--shadow-elegant)]"
-      >
-        <Heart className="h-5 w-5 text-primary" />
+              <Link
+                to="/wishlist"
+                className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-shadow hover:shadow-[var(--shadow-elegant)]"
+              >
+                <Heart className="h-5 w-5 text-primary" />
 
-        <p className="mt-3 text-2xl font-semibold text-foreground">
-          {wishlist.length}
-        </p>
+                <p className="mt-3 text-2xl font-semibold text-foreground">{wishlist.length}</p>
 
-        <p className="text-sm text-muted-foreground">
-          Wishlist Items
-        </p>
-      </Link>
-    </>
-  )}
-</div>
+                <p className="text-sm text-muted-foreground">Wishlist Items</p>
+              </Link>
+            </>
+          )}
+        </div>
 
         {/* Quick links */}
-       <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
-  <h3 className="font-display text-base font-semibold text-foreground">
-    Quick Actions
-  </h3>
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
+          <h3 className="font-display text-base font-semibold text-foreground">Quick Actions</h3>
 
-  <div className="mt-4 flex flex-wrap gap-3">
-    <Button asChild variant="outline">
-      <Link to="/account/profile">
-        Edit Profile
-      </Link>
-    </Button>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button asChild variant="outline">
+              <Link to="/account/profile">Edit Profile</Link>
+            </Button>
 
-    <Button asChild variant="outline">
-      <Link to="/account/orders">
-        My Orders
-      </Link>
-    </Button>
+            <Button asChild variant="outline">
+              <Link to="/account/orders">My Orders</Link>
+            </Button>
 
-    <Button asChild variant="outline">
-      <Link to="/account/security">
-        Change Password
-      </Link>
-    </Button>
-  </div>
-</div>
+            <Button asChild variant="outline">
+              <Link to="/account/security">Change Password</Link>
+            </Button>
+          </div>
+        </div>
 
         {/* Store administration — preserved from the previous account page */}
         {(isStaff || canManageContent) && (
