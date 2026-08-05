@@ -19,20 +19,16 @@ export const Route = createFileRoute("/account/orders")({
 
 const STATUS_STEPS = [
   "Pending",
-  "Confirmed",
-  "Packed",
-  "Shipped",
-  "Out for Delivery",
-  "Delivered",
+  "Payment Verified",
+  "Ready for Pickup",
+  "Completed",
 ];
 
 const STATUS_COLORS: Record<string, string> = {
   Pending: "bg-yellow-100 text-yellow-700",
-  Confirmed: "bg-blue-100 text-blue-700",
-  Packed: "bg-indigo-100 text-indigo-700",
-  Shipped: "bg-purple-100 text-purple-700",
-  "Out for Delivery": "bg-orange-100 text-orange-700",
-  Delivered: "bg-green-100 text-green-700",
+  "Payment Verified": "bg-blue-100 text-blue-700",
+  "Ready for Pickup": "bg-orange-100 text-orange-700",
+  Completed: "bg-green-100 text-green-700",
   Cancelled: "bg-red-100 text-red-700",
 };
 
@@ -81,15 +77,7 @@ function OrdersPage() {
         .from("orders")
         .select(`
           *,
-          shipping_address:shipping_address_id(
-            full_name,
-            phone,
-            line1,
-            line2,
-            city,
-            state,
-            pincode
-          ),
+          
           payments(
             method,
             status
@@ -118,7 +106,7 @@ function OrdersPage() {
 
   if (!user) {
     return (
-      <AccountShell title="My Orders" description="Track all your purchases">
+      <AccountShell title="My Orders" description="Track your pickup orders">
         <p className="text-muted-foreground">Checking your session...</p>
       </AccountShell>
     );
@@ -127,7 +115,7 @@ function OrdersPage() {
   return (
     <AccountShell
       title="My Orders"
-      description="Track all your purchases"
+      description="Track your pickup orders"
     >
       {(isLoading || isFetching) && (
         <div className="space-y-4">
@@ -153,7 +141,7 @@ function OrdersPage() {
           </h2>
 
           <p className="mt-2 text-muted-foreground">
-            Once you purchase books, they'll appear here.
+            Once you place a pickup order, it will appear here.
           </p>
         </div>
       )}
@@ -192,12 +180,22 @@ function OrdersPage() {
                   </p>
 
                   {payment && (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Payment :
-                      <span className="font-medium">
-                        {payment.method}
-                      </span>
-                    </p>
+  <>
+    <p className="mt-2 text-sm text-muted-foreground">
+      Payment :
+      <span className="font-medium">
+        {payment.method}
+      </span>
+    </p>
+
+    <p className="mt-2 text-sm text-muted-foreground">
+      Pickup :
+      <span className="font-medium">
+        Book Barn, Kannur, Bangalore
+      </span>
+    </p>
+  </>
+
                   )}
                 </div>
 
@@ -223,21 +221,7 @@ function OrdersPage() {
 
                         orderNumber: order.order_number,
 
-                        customerName:
-                          order.shipping_address?.full_name ?? "",
-
-                        phone:
-                          order.shipping_address?.phone ?? "",
-
-                        address: [
-                          order.shipping_address?.line1,
-                          order.shipping_address?.line2,
-                          order.shipping_address?.city,
-                          order.shipping_address?.state,
-                          order.shipping_address?.pincode,
-                        ]
-                          .filter(Boolean)
-                          .join(", "),
+                       pickupLocation: "Book Barn, Kannur, Bangalore",
 
                         paymentMethod:
                           payment?.method ?? "Cash on Delivery",
@@ -271,7 +255,7 @@ function OrdersPage() {
 
               {order.status === "Cancelled" ? (
                 <div className="mt-6 rounded-xl bg-red-100 p-4 text-center font-medium text-red-700">
-                  ❌ This order has been cancelled.
+                 ❌ Your pickup order has been cancelled.
                 </div>
               ) : (
                 <div className="mt-8">
